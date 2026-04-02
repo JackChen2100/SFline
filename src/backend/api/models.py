@@ -105,6 +105,7 @@ class AdsSightFoodMapping(models.Model):
     sight_id = models.CharField(primary_key=True, max_length=50, verbose_name="景点ID")
     sight_name = models.CharField(max_length=255, blank=True, null=True, verbose_name="景点名称")
     nearby_food_json = models.JSONField(blank=True, null=True, verbose_name="周边美食数据")
+    update_time = models.DateTimeField(blank=True, null=True, verbose_name="更新时间")
 
     class Meta:
         managed = False
@@ -121,4 +122,60 @@ class AdsUserRecommendation(models.Model):
         managed = False
         db_table = 'ads_user_recommendation'
         verbose_name = "ALS 推荐结果"
+        verbose_name_plural = verbose_name
+
+
+class AdsItemReviewStats(models.Model):
+    item_id = models.CharField(primary_key=True, max_length=50, verbose_name="物品ID")
+    item_type = models.CharField(max_length=20, verbose_name="类型")
+    review_count = models.IntegerField(blank=True, null=True, verbose_name="评论数")
+    avg_rating = models.FloatField(blank=True, null=True, verbose_name="平均评分")
+    latest_review_time = models.DateTimeField(blank=True, null=True, verbose_name="最新评论时间")
+    image_review_count = models.IntegerField(blank=True, null=True, verbose_name="带图评论数")
+    high_rating_ratio = models.FloatField(blank=True, null=True, verbose_name="高分评论占比")
+    mid_rating_ratio = models.FloatField(blank=True, null=True, verbose_name="中分评论占比")
+    low_rating_ratio = models.FloatField(blank=True, null=True, verbose_name="低分评论占比")
+    keyword_json = models.TextField(blank=True, null=True, verbose_name="关键词JSON")
+    city_name = models.CharField(max_length=100, blank=True, null=True, verbose_name="城市")
+
+    class Meta:
+        managed = False
+        db_table = 'ads_item_review_stats'
+        unique_together = (('item_id', 'item_type'),)
+        verbose_name = "评论摘要"
+        verbose_name_plural = verbose_name
+
+
+class AdsItemReviewHighlights(models.Model):
+    item_id = models.CharField(primary_key=True, max_length=50, verbose_name="物品ID")
+    item_type = models.CharField(max_length=20, verbose_name="类型")
+    bubble_comments_json = models.TextField(blank=True, null=True, verbose_name="冒泡评论JSON")
+    hot_keywords_json = models.TextField(blank=True, null=True, verbose_name="热门关键词JSON")
+    update_time = models.DateTimeField(blank=True, null=True, verbose_name="更新时间")
+
+    class Meta:
+        managed = False
+        db_table = 'ads_item_review_highlights'
+        unique_together = (('item_id', 'item_type'),)
+        verbose_name = "评论高亮"
+        verbose_name_plural = verbose_name
+
+
+class AdsItemReviewDetail(models.Model):
+    id = models.BigIntegerField(primary_key=True, verbose_name="ID")
+    source = models.CharField(max_length=20, blank=True, null=True, verbose_name="来源")
+    user_id = models.CharField(max_length=50, blank=True, null=True, verbose_name="用户ID")
+    user_nick = models.CharField(max_length=255, blank=True, null=True, verbose_name="用户昵称")
+    user_image = models.TextField(blank=True, null=True, verbose_name="用户头像")
+    item_id = models.CharField(max_length=50, blank=True, null=True, verbose_name="物品ID")
+    item_type = models.CharField(max_length=20, blank=True, null=True, verbose_name="类型")
+    rating = models.FloatField(blank=True, null=True, verbose_name="评分")
+    content = models.TextField(blank=True, null=True, verbose_name="评论内容")
+    image_urls = models.TextField(blank=True, null=True, verbose_name="评论图片")
+    publish_time = models.DateTimeField(blank=True, null=True, verbose_name="发布时间")
+
+    class Meta:
+        managed = False
+        db_table = 'ads_item_review_detail'
+        verbose_name = "评论明细"
         verbose_name_plural = verbose_name

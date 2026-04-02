@@ -2,6 +2,7 @@ from django.contrib import admin
 from .models import (
     AdsItemInfo, AdsPopularSights, AdsPopularFoods, 
     AdsSightFoodMapping, AdsUserRecommendation,
+    AdsItemReviewStats, AdsItemReviewHighlights, AdsItemReviewDetail,
     Review, Favorite
 )
 
@@ -23,7 +24,7 @@ class FavoriteAdmin(admin.ModelAdmin):
     search_fields = ('user_id', 'item_id')
 
 # ==========================================
-# 2. 大数据 ADS 管理 (只读)
+# 2. 大数据 ADS 管理 (只读视图)
 # ==========================================
 
 class ReadOnlyAdmin(admin.ModelAdmin):
@@ -61,3 +62,24 @@ class AdsUserRecommendationAdmin(ReadOnlyAdmin):
 class AdsSightFoodMappingAdmin(ReadOnlyAdmin):
     list_display = ('sight_name', 'sight_id')
     search_fields = ('sight_name',)
+
+
+@admin.register(AdsItemReviewStats)
+class AdsItemReviewStatsAdmin(ReadOnlyAdmin):
+    list_display = ('item_id', 'item_type', 'review_count', 'avg_rating', 'latest_review_time')
+    list_filter = ('item_type',)
+    search_fields = ('item_id',)
+
+
+@admin.register(AdsItemReviewHighlights)
+class AdsItemReviewHighlightsAdmin(ReadOnlyAdmin):
+    list_display = ('item_id', 'item_type', 'update_time')
+    list_filter = ('item_type',)
+    search_fields = ('item_id',)
+
+
+@admin.register(AdsItemReviewDetail)
+class AdsItemReviewDetailAdmin(ReadOnlyAdmin):
+    list_display = ('id', 'item_id', 'item_type', 'user_nick', 'rating', 'publish_time')
+    list_filter = ('item_type', 'source')
+    search_fields = ('item_id', 'user_id', 'user_nick', 'content')

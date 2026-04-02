@@ -21,7 +21,7 @@
         </el-menu-item>
         <el-menu-item index="/analysis">
           <el-icon><PieChart /></el-icon>
-          <span>词云分析</span>
+          <span>数据分析</span>
         </el-menu-item>
         <el-menu-item index="/linkage">
           <el-icon><Connection /></el-icon>
@@ -29,7 +29,7 @@
         </el-menu-item>
         <el-menu-item index="/recommend">
           <el-icon><Star /></el-icon>
-          <span>猜你喜欢</span>
+          <span>个性推荐</span>
         </el-menu-item>
 
         <el-divider content-position="center" style="margin: 10px 0">个人中心</el-divider>
@@ -43,7 +43,7 @@
 
     <!-- 右侧主体 -->
     <el-container>
-      <!-- 顶部导航 -->
+      <!-- 顶部导航栏 -->
       <el-header class="header">
         <div class="header-left">
           <h3 class="page-title">{{ pageTitle }}</h3>
@@ -96,7 +96,7 @@ const userId = localStorage.getItem('sf_user_id') || 'Guest'
 const pageTitle = computed(() => {
   switch (route.path) {
     case '/': return '全域旅游数据大屏'
-    case '/analysis': return '大数据词云分析'
+    case '/analysis': return '评论与消费分析'
     case '/linkage': return 'LBS 游食联动地图'
     case '/recommend': return '个性化推荐中心'
     default: return '游食智联系统'

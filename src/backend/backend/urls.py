@@ -14,7 +14,12 @@ from api.views import (
     RegisterView, # 确保引入了 RegisterView
     AnalysisView,
     MapDataView,
-    FavoriteView
+    FavoriteView,
+    ItemMapView,
+    ReviewSummaryView,
+    ReviewHighlightsView,
+    ReviewListView,
+    ReviewManageView,
 )
 
 router = DefaultRouter()
@@ -36,5 +41,11 @@ urlpatterns = [
     # 功能接口
     path('api/analysis/', AnalysisView.as_view(), name='analysis'),
     path('api/map/data/', MapDataView.as_view(), name='map-data'),
+    path('api/map/item/<str:item_type>/<str:item_id>/', ItemMapView.as_view(), name='item-map'),
     path('api/favorites/', FavoriteView.as_view(), name='favorites'),
+    path('api/reviews/<str:item_type>/<str:item_id>/summary/', ReviewSummaryView.as_view(), name='review-summary'),
+    path('api/reviews/<str:item_type>/<str:item_id>/highlights/', ReviewHighlightsView.as_view(), name='review-highlights'),
+    path('api/reviews/<str:item_type>/<str:item_id>/', ReviewListView.as_view(), name='review-list'),
+    path('api/reviews/', ReviewManageView.as_view(), name='review-create'),
+    path('api/reviews/<int:review_id>/', ReviewManageView.as_view(), name='review-delete'),
 ]

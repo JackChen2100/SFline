@@ -1,44 +1,92 @@
 <template>
-  <div class="login-container">
-    <div class="login-box">
-      <div class="title">
-        <h2>✈️ 游食联动</h2>
-        <p>Sight-Food Linkage System</p>
+  <div class="auth-page">
+    <div class="auth-visual">
+      <div class="visual-copy">
+        <span class="eyebrow">Travel + Food + Data + LBS</span>
+        <h1>游食智联</h1>
+        <p class="subtitle">把景点推荐、周边美食联动、评论洞察和个性化推荐放进同一个旅游决策入口。</p>
       </div>
 
-      <!-- 登录/注册 切换标签 -->
-      <div class="tabs">
-        <span :class="{ active: isLogin }" @click="isLogin = true">登录</span>
-        <span :class="{ active: !isLogin }" @click="isLogin = false">注册</span>
+      <div class="visual-panels">
+        <div class="feature-card">
+          <span class="feature-kicker">景点联动</span>
+          <strong>看完景点，顺手找到附近值得吃的店</strong>
+          <p>不是只告诉你去哪玩，而是连“玩完之后吃什么”也一起给出来。</p>
+        </div>
+        <div class="feature-row">
+          <div class="mini-card">
+            <span>个性推荐</span>
+            <strong>ALS 推荐结果</strong>
+          </div>
+          <div class="mini-card">
+            <span>评论洞察</span>
+            <strong>平台评论 + 用户评论</strong>
+          </div>
+        </div>
+        <div class="signal-strip">
+          <div class="signal-item">
+            <span>推荐逻辑</span>
+            <strong>真实评分与模型强度分开呈现</strong>
+          </div>
+          <div class="signal-item">
+            <span>地图逻辑</span>
+            <strong>景点绿色，美食橙色</strong>
+          </div>
+        </div>
       </div>
+    </div>
 
-      <el-form :model="form" label-width="0" class="form-content">
-        <el-form-item>
-          <el-input
-            v-model="form.username"
-            :placeholder="isLogin ? '用户名 / 测试ID (如 100166735)' : '请输入新用户名'"
-            prefix-icon="User"
-            size="large"
-          />
-        </el-form-item>
-        <el-form-item>
-          <el-input
-            v-model="form.password"
-            type="password"
-            :placeholder="isLogin ? '密码 (测试ID可不填)' : '请输入密码'"
-            prefix-icon="Lock"
-            size="large"
-            show-password
-          />
-        </el-form-item>
+    <div class="auth-panel">
+      <div class="auth-card">
+        <div class="auth-header">
+          <div>
+            <span class="form-kicker">{{ isLogin ? '欢迎回来' : '创建账号' }}</span>
+            <h2>{{ isLogin ? '登录游食智联' : '注册新账号' }}</h2>
+            <p>{{ isLogin ? '进入数据大屏、联动地图和个性化推荐中心。' : '注册后就可以收藏、评论和体验完整联动流程。' }}</p>
+          </div>
+        </div>
 
-        <el-button type="primary" class="login-btn" size="large" @click="handleSubmit" :loading="loading">
-          {{ isLogin ? '立即登录' : '立即注册' }}
-        </el-button>
-      </el-form>
+        <div class="tabs">
+          <button type="button" :class="{ active: isLogin }" @click="switchMode(true)">登录</button>
+          <button type="button" :class="{ active: !isLogin }" @click="switchMode(false)">注册</button>
+        </div>
 
-      <div class="tips" v-if="isLogin">
-        <p>测试账号: 100166735 (免密) / admin (需密码)</p>
+        <el-form :model="form" label-width="0" class="form-content" @submit.prevent>
+          <el-form-item>
+            <el-input
+              v-model="form.username"
+              :placeholder="isLogin ? '用户名 / 测试ID（如 100166735）' : '请输入新用户名'"
+              prefix-icon="User"
+              size="large"
+            />
+          </el-form-item>
+
+          <el-form-item>
+            <el-input
+              v-model="form.password"
+              type="password"
+              :placeholder="isLogin ? '密码（测试ID可不填）' : '请输入密码'"
+              prefix-icon="Lock"
+              size="large"
+              show-password
+              @keyup.enter="handleSubmit"
+            />
+          </el-form-item>
+
+          <div class="helper-row">
+            <span>{{ isLogin ? '测试账号支持免密登录' : '建议密码长度至少 6 位' }}</span>
+            <span v-if="isLogin">支持管理员与测试账号双入口</span>
+          </div>
+
+          <el-button type="primary" class="auth-btn" size="large" @click="handleSubmit" :loading="loading">
+            {{ isLogin ? '进入系统' : '立即注册' }}
+          </el-button>
+        </el-form>
+
+        <div class="auth-footer">
+          <div class="footer-chip">测试账号：100166735（免密）</div>
+          <div class="footer-chip">管理员：admin（需密码）</div>
+        </div>
       </div>
     </div>
   </div>
@@ -52,54 +100,60 @@ import axios from 'axios'
 
 const router = useRouter()
 const loading = ref(false)
-const isLogin = ref(true) // 控制当前是登录还是注册状态
+const isLogin = ref(true)
 const form = ref({
   username: '',
   password: ''
 })
 
+const switchMode = (loginMode) => {
+  isLogin.value = loginMode
+  form.value.password = ''
+}
+
 const handleSubmit = async () => {
   const username = form.value.username.trim()
   const password = form.value.password.trim()
 
-  if (!username) return ElMessage.warning('请输入用户名')
-  if (!isLogin.value && !password) return ElMessage.warning('注册必须输入密码')
+  if (!username) {
+    return ElMessage.warning(isLogin.value ? '请输入用户名或测试账号' : '请输入新用户名')
+  }
+  if (!isLogin.value && password.length < 6) {
+    return ElMessage.warning('注册密码至少需要 6 位')
+  }
 
   loading.value = true
 
   try {
     if (isLogin.value) {
-      // --- 登录逻辑 ---
       const res = await axios.post('http://127.0.0.1:8000/api/login/', {
-        username: username,
-        password: password
+        username,
+        password
       })
 
-      if (res.data.message.includes('成功')) {
+      if (res.data.message?.includes('成功')) {
         localStorage.setItem('sf_user_id', res.data.user_id)
-        // 如果有 Token，存起来
         if (res.data.access) {
           localStorage.setItem('sf_token', res.data.access)
         } else {
-          // 测试账号没有 Token，清除旧的以免干扰
           localStorage.removeItem('sf_token')
         }
 
         ElMessage.success(res.data.message)
         router.push('/')
       }
-    } else {
-      // --- 注册逻辑 ---
-      const res = await axios.post('http://127.0.0.1:8000/api/register/', {
-        username: username,
-        password: password
-      })
+      return
+    }
 
-      if (res.data.message) {
-        ElMessage.success('注册成功，请登录')
-        isLogin.value = true // 切换回登录页
-        form.value.password = '' // 清空密码
-      }
+    const res = await axios.post('http://127.0.0.1:8000/api/register/', {
+      username,
+      password
+    })
+
+    if (res.data.message) {
+      ElMessage.success('注册成功，请登录')
+      isLogin.value = true
+      form.value.password = ''
     }
   } catch (error) {
     const msg = error.response?.data?.error || '请求失败'
@@ -111,52 +165,226 @@ const handleSubmit = async () => {
 </script>
 
 <style scoped>
-.login-container {
-  height: 100vh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.auth-page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1.15fr 0.95fr;
+  background:
+    radial-gradient(circle at top left, rgba(255, 255, 255, 0.18), transparent 28%),
+    radial-gradient(circle at bottom right, rgba(255, 213, 79, 0.16), transparent 24%),
+    linear-gradient(135deg, #3558d8 0%, #5f62c9 45%, #7f5fb7 100%);
+}
+
+.auth-visual {
+  padding: 56px 56px 44px;
+  color: #fff;
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.eyebrow {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.visual-copy h1 {
+  margin: 20px 0 10px;
+  font-size: 60px;
+  line-height: 1.05;
+}
+
+.subtitle {
+  margin: 0;
+  max-width: 620px;
+  line-height: 1.9;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 17px;
+}
+
+.visual-panels {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.feature-card,
+.mini-card,
+.signal-strip {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(16px);
+}
+
+.feature-card {
+  border-radius: 24px;
+  padding: 26px 28px;
+}
+
+.feature-kicker,
+.mini-card span,
+.signal-item span,
+.form-kicker {
+  display: block;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.72);
+  margin-bottom: 10px;
+}
+
+.feature-card strong {
+  display: block;
+  font-size: 26px;
+  margin-bottom: 12px;
+}
+
+.feature-card p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.8;
+}
+
+.feature-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.mini-card {
+  border-radius: 20px;
+  padding: 20px 22px;
+}
+
+.mini-card strong {
+  font-size: 18px;
+}
+
+.signal-strip {
+  border-radius: 20px;
+  padding: 18px 22px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.signal-item strong {
+  display: block;
+  color: #fff;
+  line-height: 1.6;
+}
+
+.auth-panel {
+  display: flex;
   align-items: center;
-}
-.login-box {
-  width: 400px;
+  justify-content: center;
   padding: 40px;
-  background: white;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
-  text-align: center;
 }
-.title h2 { margin: 0; color: #333; font-size: 28px; }
-.title p { color: #999; margin: 10px 0 20px; }
+
+.auth-card {
+  width: min(100%, 500px);
+  background: rgba(255, 255, 255, 0.94);
+  border-radius: 30px;
+  padding: 34px 34px 28px;
+  box-shadow: 0 26px 60px rgba(15, 23, 42, 0.18);
+  backdrop-filter: blur(18px);
+}
+
+.auth-header h2 {
+  margin: 8px 0 10px;
+  font-size: 34px;
+  color: #111827;
+}
+
+.auth-header p {
+  margin: 0;
+  color: #6b7280;
+  line-height: 1.8;
+}
+
+.form-kicker {
+  color: #4f46e5;
+  margin-bottom: 0;
+}
 
 .tabs {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-  border-bottom: 1px solid #eee;
-}
-.tabs span {
-  padding: 10px 20px;
-  cursor: pointer;
-  font-size: 16px;
-  color: #666;
-  position: relative;
-  transition: all 0.3s;
-}
-.tabs span.active {
-  color: #409EFF;
-  font-weight: bold;
-}
-.tabs span.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: #409EFF;
+  margin: 24px 0 24px;
+  display: inline-flex;
+  gap: 8px;
+  background: #eef2ff;
+  border-radius: 999px;
+  padding: 6px;
 }
 
-.login-btn { width: 100%; margin-top: 10px; font-weight: bold; }
-.tips { margin-top: 20px; font-size: 12px; color: #ccc; }
+.tabs button {
+  border: none;
+  background: transparent;
+  min-width: 96px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #6366f1;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.tabs button.active {
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 10px 24px rgba(99, 102, 241, 0.18);
+}
+
+.helper-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #94a3b8;
+  font-size: 12px;
+  margin: 10px 0 16px;
+}
+
+.auth-btn {
+  width: 100%;
+  margin-top: 4px;
+  height: 50px;
+  border-radius: 16px;
+  font-weight: 700;
+  font-size: 16px;
+}
+
+.auth-footer {
+  margin-top: 18px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.footer-chip {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  border-radius: 999px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 1080px) {
+  .auth-page {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-visual {
+    padding-bottom: 24px;
+  }
+
+  .auth-panel {
+    padding-top: 0;
+  }
+}
 </style>

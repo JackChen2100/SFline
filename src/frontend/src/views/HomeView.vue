@@ -1,493 +1,933 @@
 <template>
   <div class="home-dashboard">
-    <!-- 1. 顶部 Banner (全屏宽) -->
-    <div class="banner-section">
-      <el-carousel height="400px" :interval="3000" arrow="hover" autoplay indicator-position="none">
-        <el-carousel-item v-for="(item, index) in banners" :key="index">
-          <div class="banner-item" :style="{ backgroundImage: `url(${item.image})` }">
-            <div class="banner-mask">
-              <div class="banner-content">
-                <h1 class="animate-up">{{ item.title }}</h1>
-                <p class="animate-up delay-1">Discover the beauty of {{ item.type === 'sight' ? 'Nature' : 'Delicacy' }}</p>
+    <section class="hero-section">
+      <div class="hero-copy">
+        <span class="eyebrow">景点推荐 + 周边美食联动 + 评论洞察</span>
+        <h1>游食智联驾驶舱</h1>
+        <p>
+          首页把景点、美食、评论热度和真实地图放在同一条决策链路里，
+          先看哪里热，再看为什么热，最后直接跳进详情页和联动推荐。
+        </p>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-card">
+          <span>全站物品数</span>
+          <strong>{{ formatCount(summary.total_items) }}</strong>
+        </div>
+        <div class="stat-card">
+          <span>覆盖城市数</span>
+          <strong>{{ formatCount(summary.city_count) }}</strong>
+        </div>
+        <div class="stat-card">
+          <span>评论总量</span>
+          <strong>{{ formatCount(summary.review_total) }}</strong>
+        </div>
+        <div class="stat-card">
+          <span>带图评论</span>
+          <strong>{{ formatCount(summary.image_review_total) }}</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2>真实地图总览</h2>
+          <p>按城市和类型筛选景点、美食点位，直接从地图进入详情页。</p>
+        </div>
+        <div class="toolbar-row">
+          <el-select v-model="selectedCity" clearable placeholder="全部城市" class="toolbar-select">
+            <el-option label="全部城市" value="" />
+            <el-option v-for="city in cityOptions" :key="city" :label="city" :value="city" />
+          </el-select>
+          <el-select v-model="selectedType" class="toolbar-select">
+            <el-option label="景点 + 美食" value="all" />
+            <el-option label="仅景点" value="sight" />
+            <el-option label="仅美食" value="food" />
+          </el-select>
+          <el-button type="primary" plain @click="fetchMapData">刷新地图</el-button>
+        </div>
+      </div>
+
+      <el-alert
+        v-if="!amapKey"
+        type="warning"
+        show-icon
+        :closable="false"
+        title="未配置高德地图 Key，首页地图区域暂时无法加载。"
+        description="配置 VITE_AMAP_KEY 后，这里会直接展示景点和美食的真实地图分布。"
+        class="map-alert"
+      />
+
+      <div ref="mapContainer" class="dashboard-map"></div>
+      <div class="map-debug" :class="{ error: !!mapError }">
+        {{ mapError || mapStatus }}
+      </div>
+    </section>
+
+    <section class="analysis-grid">
+      <el-card shadow="hover" class="chart-card">
+        <template #header>
+          <div class="card-header">
+            <span>热门城市评论热度</span>
+            <el-tag effect="plain">城市</el-tag>
+          </div>
+        </template>
+        <div id="chart-city-hotspot" class="chart-box"></div>
+      </el-card>
+
+      <el-card shadow="hover" class="chart-card">
+        <template #header>
+          <div class="card-header">
+            <span>美食价格区间</span>
+            <el-tag effect="plain" type="warning">消费</el-tag>
+          </div>
+        </template>
+        <div id="chart-price-distribution" class="chart-box"></div>
+      </el-card>
+
+      <el-card shadow="hover" class="chart-card">
+        <template #header>
+          <div class="card-header">
+            <span>热门标签词云</span>
+            <el-tag effect="plain" type="success">画像</el-tag>
+          </div>
+        </template>
+        <div id="chart-tag-cloud" class="chart-box"></div>
+      </el-card>
+
+      <el-card shadow="hover" class="chart-card">
+        <template #header>
+          <div class="card-header">
+            <span>评论最热条目</span>
+            <el-tag effect="plain" type="danger">评论</el-tag>
+          </div>
+        </template>
+        <div id="chart-top-comments" class="chart-box"></div>
+      </el-card>
+    </section>
+
+    <section class="section-card">
+      <div class="section-header">
+        <div>
+          <h2>个性推荐入口</h2>
+          <p>真实评分和模型匹配度分开展示，首页也能快速看懂推荐原因。</p>
+        </div>
+        <el-button type="primary" plain @click="fetchRecommend">刷新推荐</el-button>
+      </div>
+
+      <el-row :gutter="18">
+        <el-col :span="6" v-for="item in recommendList" :key="`${item.type}-${item.id}`" class="recommend-col">
+          <el-card shadow="hover" class="recommend-card" @click="goDetail(item.id, item.type)">
+            <div class="recommend-image">
+              <el-image :src="item.image" fit="cover">
+                <template #error><div class="image-slot">暂无图片</div></template>
+              </el-image>
+              <div class="match-badge">匹配度 {{ formatMatchScore(item.matchScore) }}</div>
+              <div class="type-badge" :class="item.type">{{ item.type === 'sight' ? '景点' : '美食' }}</div>
+            </div>
+            <div class="recommend-body">
+              <div class="recommend-title">{{ item.name }}</div>
+              <div class="recommend-subtitle">
+                <span>{{ item.cityName || '城市待补充' }}</span>
+                <span v-if="item.primaryTag">{{ item.primaryTag }}</span>
+              </div>
+              <div class="recommend-metrics">
+                <span>真实评分 {{ formatScore(item.realScore) }}</span>
+                <span>推荐强度 {{ item.matchScore.toFixed(2) }}</span>
+              </div>
+              <div class="recommend-reason">{{ item.reason }}</div>
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+    </section>
+
+    <section class="rank-section">
+      <el-row :gutter="20">
+        <el-col :span="8">
+          <el-card shadow="never" class="rank-card">
+            <template #header>
+              <div class="card-header">
+                <span>热门景点榜</span>
+                <el-tag effect="plain" type="success">Top 20</el-tag>
+              </div>
+            </template>
+            <div class="rank-list">
+              <div v-for="(item, index) in popularSights" :key="item.sight_id" class="rank-item" @click="goDetail(item.sight_id, 'sight')">
+                <span class="rank-index" :class="{ top: index < 3 }">{{ index + 1 }}</span>
+                <div class="rank-body">
+                  <strong>{{ item.sight_name }}</strong>
+                  <span>{{ formatCount(item.comment_count) }} 条评论</span>
+                </div>
+                <span class="rank-score">{{ formatScore(item.score) }}</span>
               </div>
             </div>
-          </div>
-        </el-carousel-item>
-      </el-carousel>
-    </div>
+          </el-card>
+        </el-col>
 
-    <!-- 内容容器 -->
-    <div class="content-container">
-      <!-- 2. 核心数据概览 -->
-      <div class="charts-section">
-        <el-row :gutter="24">
-          <el-col :span="8">
-            <el-card shadow="hover" class="chart-card">
-              <template #header>
-                <div class="card-header">
-                  <span>🔥 热门城市 Top 5</span>
-                  <el-tag size="small" effect="plain">热度</el-tag>
-                </div>
-              </template>
-              <div id="chart-city" style="height: 220px;"></div>
-            </el-card>
-          </el-col>
-          <el-col :span="8">
-            <el-card shadow="hover" class="chart-card">
-              <template #header>
-                <div class="card-header">
-                  <span>📈 评分分布趋势</span>
-                  <el-tag size="small" type="warning" effect="plain">质量</el-tag>
-                </div>
-              </template>
-              <div id="chart-score" style="height: 220px;"></div>
-            </el-card>
-          </el-col>
-          <el-col :span="8">
-            <el-card shadow="hover" class="chart-card">
-              <template #header>
-                <div class="card-header">
-                  <span>☁️ 热门标签词云</span>
-                  <el-tag size="small" type="success" effect="plain">画像</el-tag>
-                </div>
-              </template>
-              <div id="chart-wordcloud" style="height: 220px;"></div>
-            </el-card>
-          </el-col>
-        </el-row>
-      </div>
-
-      <!-- 3. 猜你喜欢 -->
-      <div class="section-block">
-        <div class="section-header">
-          <div class="title-group">
-            <h2>✨ 猜你喜欢</h2>
-            <span class="subtitle">基于 ALS 协同过滤算法为您定制</span>
-          </div>
-          <el-button type="primary" plain round @click="fetchRecommend">换一批 <el-icon><Refresh /></el-icon></el-button>
-        </div>
-
-        <el-row :gutter="24">
-          <el-col :span="6" v-for="item in recommendList" :key="item.id" style="margin-bottom: 24px;">
-            <el-card :body-style="{ padding: '0px' }" shadow="hover" class="item-card" @click="goDetail(item.id, item.type)">
-              <div class="image-wrapper">
-                <el-image :src="item.image" fit="cover" class="card-image" loading="lazy" />
-                <div class="rating-badge"><el-icon><StarFilled /></el-icon> {{ item.score }}</div>
-                <div class="type-badge" :class="item.type">{{ item.type === 'sight' ? '景点' : '美食' }}</div>
+        <el-col :span="8">
+          <el-card shadow="never" class="rank-card">
+            <template #header>
+              <div class="card-header">
+                <span>热门美食榜</span>
+                <el-tag effect="plain" type="warning">Top 20</el-tag>
               </div>
-              <div class="card-content">
-                <div class="card-title" :title="item.name">{{ item.name }}</div>
-                <div class="card-meta">
-                  <el-tag v-if="item.tags" size="small" effect="light">{{ item.tags.split(',')[0] }}</el-tag>
-                  <span class="price" v-if="item.price">¥{{ item.price }}</span>
+            </template>
+            <div class="rank-list">
+              <div v-for="(item, index) in popularFoods" :key="item.shop_id" class="rank-item" @click="goDetail(item.shop_id, 'food')">
+                <span class="rank-index" :class="{ top: index < 3 }">{{ index + 1 }}</span>
+                <div class="rank-body">
+                  <strong>{{ item.shop_name }}</strong>
+                  <span>{{ item.avg_price ? `人均 ¥${Number(item.avg_price).toFixed(0)}` : '价格待补充' }}</span>
+                </div>
+                <span class="rank-score">{{ formatScore(item.score) }}</span>
+              </div>
+            </div>
+          </el-card>
+        </el-col>
+
+        <el-col :span="8">
+          <el-card shadow="never" class="rank-card">
+            <template #header>
+              <div class="card-header">
+                <span>评论最热条目</span>
+                <el-tag effect="plain" type="danger">Top 6</el-tag>
+              </div>
+            </template>
+            <div class="hot-item-list">
+              <div
+                v-for="item in topCommentItems"
+                :key="`${item.item_type}-${item.item_id}`"
+                class="hot-item"
+                @click="goDetail(item.item_id, item.item_type)"
+              >
+                <div class="hot-item-top">
+                  <strong>{{ item.name }}</strong>
+                  <el-tag size="small" :type="item.item_type === 'sight' ? 'success' : 'warning'" effect="plain">
+                    {{ item.item_type === 'sight' ? '景点' : '美食' }}
+                  </el-tag>
+                </div>
+                <div class="hot-item-meta">
+                  <span>{{ item.city_name || '城市待补充' }}</span>
+                  <span>{{ formatCount(item.comment_count) }} 条评论</span>
+                </div>
+                <div class="hot-item-meta">
+                  <span>真实评分 {{ formatScore(item.score) }}</span>
                 </div>
               </div>
-            </el-card>
-          </el-col>
-        </el-row>
-      </div>
-
-      <!-- 4. 热门榜单 (Top 20) -->
-      <div class="section-block">
-        <div class="section-header">
-          <div class="title-group">
-            <h2>🔥 热门榜单 (Top 20)</h2>
-            <span class="subtitle">全站最受欢迎的景点与美食</span>
-          </div>
-        </div>
-
-        <el-row :gutter="24">
-          <!-- 热门景点 -->
-          <el-col :span="12">
-            <el-card shadow="never" class="list-card">
-              <template #header>
-                <div class="card-header"><span>🏔️ 热门景点</span></div>
-              </template>
-              <div class="scroll-list">
-                <div v-for="(item, index) in popularSights" :key="item.sight_id" class="list-item" @click="goDetail(item.sight_id, 'sight')">
-                  <span class="rank" :class="{'top-3': index < 3}">{{ index + 1 }}</span>
-                  <div class="item-content">
-                    <span class="name">{{ item.sight_name }}</span>
-                    <span class="meta">{{ item.comment_count }}评论</span>
-                  </div>
-                  <span class="score">{{ item.score }}分</span>
-                </div>
-              </div>
-            </el-card>
-          </el-col>
-
-          <!-- 热门美食 -->
-          <el-col :span="12">
-            <el-card shadow="never" class="list-card">
-              <template #header>
-                <div class="card-header"><span>🥘 热门美食</span></div>
-              </template>
-              <div class="scroll-list">
-                <div v-for="(item, index) in popularFoods" :key="item.shop_id" class="list-item" @click="goDetail(item.shop_id, 'food')">
-                  <span class="rank" :class="{'top-3': index < 3}">{{ index + 1 }}</span>
-                  <div class="item-content">
-                    <span class="name">{{ item.shop_name }}</span>
-                    <span class="meta">{{ item.avg_price ? `¥${item.avg_price}/人` : '暂无价格' }}</span>
-                  </div>
-                  <span class="score">{{ item.score }}分</span>
-                </div>
-              </div>
-            </el-card>
-          </el-col>
-        </el-row>
-      </div>
-    </div>
+            </div>
+          </el-card>
+        </el-col>
+      </el-row>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import * as echarts from 'echarts'
 import 'echarts-wordcloud'
 import axios from 'axios'
 import { useRouter } from 'vue-router'
-import { Picture, StarFilled, Refresh } from '@element-plus/icons-vue'
 
 const router = useRouter()
-const loading = ref(false)
-const banners = ref([]) // 动态 Banner
+
+const dashboard = ref({})
+const summary = ref({})
+const cityOptions = ref([])
+const selectedCity = ref('')
+const selectedType = ref('all')
 const recommendList = ref([])
 const popularSights = ref([])
 const popularFoods = ref([])
+const topCommentItems = ref([])
+const mapContainer = ref(null)
 
-// 初始化图表 (保持不变)
+const amapKey = import.meta.env.VITE_AMAP_KEY
+const amapSecurityCode = import.meta.env.VITE_AMAP_SECURITY_CODE
+const defaultSightImage = 'https://dimg04.c-ctrip.com/images/1lo2612000e6b3m3uD3FC.jpg'
+const defaultFoodImage = 'https://dimg04.c-ctrip.com/images/0100w120009p14qm64F34.jpg'
+const currentUserId = (localStorage.getItem('sf_user_id') || '').trim()
+
+let cityChart = null
+let priceChart = null
+let cloudChart = null
+let hotChart = null
+let amapLoader = null
+let mapInstance = null
+let mapMarkers = []
+
+const createMarkerHtml = (type, selected = false) => {
+  const color = type === 'sight' ? '#22c55e' : '#f59e0b'
+  const halo = type === 'sight' ? 'rgba(34,197,94,0.24)' : 'rgba(245,158,11,0.24)'
+  const size = selected ? 26 : 22
+  return `
+    <div style="
+      width:${size}px;
+      height:${size}px;
+      border-radius:50%;
+      background:${color};
+      border:3px solid rgba(255,255,255,0.95);
+      box-shadow:0 0 0 8px ${halo}, 0 10px 20px rgba(15,23,42,0.18);
+    "></div>
+  `
+}
+const mapStatus = ref('地图模块待初始化')
+const mapError = ref('')
+
+const formatCount = (value) => {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric) || numeric <= 0) return '0'
+  return numeric.toLocaleString('zh-CN')
+}
+
+const formatScore = (score) => {
+  const numeric = Number(score)
+  if (!Number.isFinite(numeric) || numeric <= 0) return '暂无'
+  return `${numeric.toFixed(1)}分`
+}
+
+const formatMatchScore = (score) => {
+  const numeric = Number(score)
+  if (!Number.isFinite(numeric) || numeric <= 0) return '暂无'
+  const percent = Math.min(99, Math.max(70, numeric * 16))
+  return `${percent.toFixed(0)}%`
+}
+
+const loadAmap = () => {
+  if (!amapKey) {
+    mapError.value = '未读取到 VITE_AMAP_KEY，请检查前端环境变量。'
+    return Promise.resolve(null)
+  }
+  if (window.AMap) return Promise.resolve(window.AMap)
+  if (amapLoader) return amapLoader
+
+  amapLoader = new Promise((resolve, reject) => {
+    mapStatus.value = `正在加载高德 JS SDK，当前 Key 片段：${String(amapKey).slice(0, 6)}...`
+    if (amapSecurityCode) {
+      window._AMapSecurityConfig = { securityJsCode: amapSecurityCode }
+    }
+    const oldScript = document.getElementById('sf-amap-sdk-home')
+    if (oldScript) {
+      oldScript.remove()
+    }
+    const script = document.createElement('script')
+    script.id = 'sf-amap-sdk-home'
+    script.src = `https://webapi.amap.com/maps?v=2.0&key=${amapKey}&plugin=AMap.Scale,AMap.ToolBar`
+    script.async = true
+    script.onload = () => {
+      mapStatus.value = '高德 JS SDK 加载成功，正在初始化首页地图。'
+      resolve(window.AMap)
+    }
+    script.onerror = () => {
+      amapLoader = null
+      mapError.value = '高德 SDK 脚本加载失败，请检查网络、代理或浏览器拦截。'
+      reject(new Error('amap-load-failed'))
+    }
+    document.head.appendChild(script)
+  })
+
+  return amapLoader
+}
+
+const clearMap = () => {
+  if (mapMarkers.length) {
+    mapMarkers.forEach(marker => marker.setMap(null))
+    mapMarkers = []
+  }
+  if (mapInstance) {
+    mapInstance.destroy()
+    mapInstance = null
+  }
+}
+
 const initCharts = async () => {
-  const chartCity = echarts.init(document.getElementById('chart-city'))
-  chartCity.setOption({
+  await nextTick()
+  cityChart?.dispose()
+  priceChart?.dispose()
+  cloudChart?.dispose()
+  hotChart?.dispose()
+
+  cityChart = echarts.init(document.getElementById('chart-city-hotspot'))
+  priceChart = echarts.init(document.getElementById('chart-price-distribution'))
+  cloudChart = echarts.init(document.getElementById('chart-tag-cloud'))
+  hotChart = echarts.init(document.getElementById('chart-top-comments'))
+
+  const cityHotspots = dashboard.value.city_hotspots || []
+  const priceDistribution = dashboard.value.price_distribution || []
+  const tagCloud = dashboard.value.tag_cloud || []
+  const hotItems = dashboard.value.top_comment_items || []
+
+  cityChart.setOption({
     tooltip: { trigger: 'axis' },
-    grid: { top: '15%', bottom: '10%', left: '10%', right: '10%' },
-    xAxis: { type: 'category', data: ['北京', '上海', '成都', '三亚', '西安'], axisLine: { show: false }, axisTick: { show: false } },
+    grid: { top: 20, right: 16, bottom: 30, left: 40 },
+    xAxis: {
+      type: 'category',
+      data: cityHotspots.map(item => item.city_name),
+      axisTick: { show: false }
+    },
     yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed' } } },
-    series: [{ data: [120, 200, 150, 80, 70], type: 'bar', itemStyle: { color: '#409EFF', borderRadius: [4, 4, 0, 0] }, barWidth: '30%' }]
+    series: [{
+      type: 'bar',
+      data: cityHotspots.map(item => item.total_comments || 0),
+      itemStyle: { color: '#2563eb', borderRadius: [6, 6, 0, 0] },
+      barWidth: '46%'
+    }]
   })
 
-  const chartScore = echarts.init(document.getElementById('chart-score'))
-  chartScore.setOption({
-    tooltip: { trigger: 'axis' },
-    grid: { top: '15%', bottom: '10%', left: '10%', right: '10%' },
-    xAxis: { type: 'category', data: ['1分', '2分', '3分', '4分', '5分'] },
-    yAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed' } } },
-    series: [{ data: [5, 10, 30, 150, 300], type: 'line', smooth: true, areaStyle: { color: 'rgba(64, 158, 255, 0.1)' }, itemStyle: { color: '#409EFF' } }]
+  priceChart.setOption({
+    tooltip: { trigger: 'item' },
+    legend: { bottom: 0 },
+    series: [{
+      type: 'pie',
+      radius: ['42%', '70%'],
+      avoidLabelOverlap: false,
+      data: priceDistribution
+    }]
   })
 
-  try {
-    const res = await axios.get('http://127.0.0.1:8000/api/analysis/')
-    const chartWord = echarts.init(document.getElementById('chart-wordcloud'))
-    chartWord.setOption({
-      series: [{
-        type: 'wordCloud',
-        gridSize: 2,
-        sizeRange: [12, 40],
-        rotationRange: [-45, 90],
-        shape: 'circle',
-        width: '100%',
-        height: '100%',
-        textStyle: {
-          color: () => 'rgb(' + [Math.round(Math.random() * 160), Math.round(Math.random() * 160), Math.round(Math.random() * 160)].join(',') + ')'
-        },
-        data: res.data
-      }]
+  cloudChart.setOption({
+    series: [{
+      type: 'wordCloud',
+      gridSize: 4,
+      sizeRange: [12, 38],
+      rotationRange: [-30, 30],
+      shape: 'circle',
+      width: '100%',
+      height: '100%',
+      textStyle: {
+        color: () => ['#2563eb', '#f59e0b', '#16a34a', '#dc2626', '#7c3aed'][Math.floor(Math.random() * 5)]
+      },
+      data: tagCloud.slice(0, 80)
+    }]
+  })
+
+  hotChart.setOption({
+    tooltip: { trigger: 'axis' },
+    grid: { top: 20, right: 16, bottom: 30, left: 90 },
+    xAxis: { type: 'value', splitLine: { lineStyle: { type: 'dashed' } } },
+    yAxis: {
+      type: 'category',
+      data: hotItems.map(item => item.name),
+      inverse: true,
+      axisLabel: {
+        formatter: value => (value.length > 10 ? `${value.slice(0, 10)}...` : value)
+      }
+    },
+    series: [{
+      type: 'bar',
+      data: hotItems.map(item => item.comment_count || 0),
+      itemStyle: { color: '#f97316', borderRadius: [0, 6, 6, 0] }
+    }]
+  })
+}
+
+const fetchDashboard = async () => {
+  const res = await axios.get('http://127.0.0.1:8000/api/analysis/', {
+    params: { mode: 'dashboard' }
+  })
+  dashboard.value = res.data || {}
+  summary.value = res.data?.summary || {}
+  topCommentItems.value = res.data?.top_comment_items || []
+  await initCharts()
+}
+
+const fetchMapData = async () => {
+  mapError.value = ''
+  const res = await axios.get('http://127.0.0.1:8000/api/map/data/', {
+    params: {
+      city: selectedCity.value || undefined,
+      type: selectedType.value,
+      limit: 120
+    }
+  })
+
+  cityOptions.value = res.data?.cities || []
+
+  if (!mapContainer.value) {
+    mapError.value = '首页地图容器未挂载成功。'
+    return
+  }
+  if (!amapKey) return
+  const AMap = await loadAmap()
+  if (!AMap) return
+
+  clearMap()
+
+  const markers = [
+    ...(res.data?.sights || []),
+    ...(res.data?.foods || [])
+  ].filter(item => item?.lat && item?.lon)
+
+  if (!markers.length) {
+    mapError.value = '当前筛选条件下没有可渲染的地图点位。'
+    return
+  }
+
+  mapInstance = new AMap.Map(mapContainer.value, {
+    zoom: 5,
+    center: [Number(markers[0].lon), Number(markers[0].lat)],
+    mapStyle: 'amap://styles/whitesmoke'
+  })
+  mapInstance.addControl(new AMap.Scale())
+  mapInstance.addControl(new AMap.ToolBar({ position: 'RB' }))
+
+  const infoWindow = new AMap.InfoWindow({ offset: new AMap.Pixel(0, -22) })
+
+  mapMarkers = markers.map(marker => {
+    const mapMarker = new AMap.Marker({
+      position: [Number(marker.lon), Number(marker.lat)],
+      title: marker.name,
+      offset: new AMap.Pixel(-11, -11),
+      content: createMarkerHtml(marker.item_type)
     })
-  } catch (e) { console.error(e) }
+    mapMarker.setMap(mapInstance)
+    mapMarker.on('click', () => {
+      infoWindow.setContent(`
+        <div style="min-width: 220px; line-height: 1.7;">
+          <div style="font-weight: 700; margin-bottom: 6px;">${marker.name}</div>
+          <div>类型：${marker.item_type === 'sight' ? '景点' : '美食'}</div>
+          <div>城市：${marker.city_name || '待补充'}</div>
+          <div>评分：${marker.score ? Number(marker.score).toFixed(1) : '暂无'}</div>
+          <div>评论：${Number(marker.comment_count || 0).toLocaleString('zh-CN')}</div>
+        </div>
+      `)
+      infoWindow.open(mapInstance, mapMarker.getPosition())
+      goDetail(marker.item_id, marker.item_type)
+    })
+    return mapMarker
+  })
+
+  mapInstance.setFitView(mapMarkers, false, [70, 60, 70, 60])
+  mapStatus.value = `首页地图加载完成，共渲染 ${markers.length} 个点位。`
 }
 
-// 获取推荐数据
+const buildReason = (item) => {
+  if (item.type === 'sight') {
+    return item.primaryTag ? `与你偏好的 ${item.primaryTag} 类景点相近` : '根据景点兴趣偏好推荐'
+  }
+  return item.primaryTag ? `与你偏好的 ${item.primaryTag} 类美食相近` : '根据美食兴趣偏好推荐'
+}
+
 const fetchRecommend = async () => {
-  const userId = (localStorage.getItem('sf_user_id') || '').trim()
-  if (!userId) return
+  if (!currentUserId) {
+    recommendList.value = []
+    return
+  }
 
-  loading.value = true
-  try {
-    const res = await axios.get(`http://127.0.0.1:8000/api/recommend/${userId}/`)
-    let sights = res.data.recommend_sights_json
-    let foods = res.data.recommend_foods_json
-    if (typeof sights === 'string') sights = JSON.parse(sights)
-    if (typeof foods === 'string') foods = JSON.parse(foods)
+  const res = await axios.get(`http://127.0.0.1:8000/api/recommend/${currentUserId}/`)
+  let sights = res.data.recommend_sights_json
+  let foods = res.data.recommend_foods_json
+  if (typeof sights === 'string') sights = JSON.parse(sights)
+  if (typeof foods === 'string') foods = JSON.parse(foods)
 
-    let rawList = []
-    if (sights) sights.slice(0, 4).forEach(s => rawList.push({ id: s.sight_id, type: 'sight', score: s.score }))
-    if (foods) foods.slice(0, 4).forEach(f => rawList.push({ id: f.shop_id || f.food_id, type: 'food', score: f.score }))
+  const rawList = []
+  if (Array.isArray(sights)) {
+    sights.slice(0, 4).forEach(sight => rawList.push({
+      id: sight.sight_id,
+      type: 'sight',
+      matchScore: Number(sight.score) || 0
+    }))
+  }
+  if (Array.isArray(foods)) {
+    foods.slice(0, 4).forEach(food => rawList.push({
+      id: food.food_id || food.shop_id,
+      type: 'food',
+      matchScore: Number(food.score) || 0
+    }))
+  }
 
-    const detailPromises = rawList.map(item =>
+  recommendList.value = await Promise.all(
+    rawList.map(item =>
       axios.get(`http://127.0.0.1:8000/api/items/${item.id}/`)
-        .then(res => ({
+        .then(detail => {
+          const data = detail.data
+          const primaryTag = (data.tags || '').split(',').map(tag => tag.trim()).find(Boolean)
+          return {
+            ...item,
+            name: data.name,
+            image: data.main_image || (item.type === 'sight' ? defaultSightImage : defaultFoodImage),
+            realScore: Number(data.score) || 0,
+            cityName: data.city_name,
+            primaryTag,
+            reason: buildReason({ ...item, primaryTag })
+          }
+        })
+        .catch(() => ({
           ...item,
-          name: res.data.name,
-          image: res.data.main_image || (item.type === 'sight' ? 'https://dimg04.c-ctrip.com/images/1lo2612000e6b3m3uD3FC.jpg' : 'https://dimg04.c-ctrip.com/images/0100w120009p14qm64F34.jpg'),
-          price: res.data.price,
-          tags: res.data.tags
+          name: `未知物品 ${item.id}`,
+          image: item.type === 'sight' ? defaultSightImage : defaultFoodImage,
+          realScore: 0,
+          cityName: '',
+          primaryTag: '',
+          reason: '推荐明细暂不可用'
         }))
-        .catch(() => ({ ...item, name: `未知物品 ${item.id}`, image: '', tags: '' }))
     )
-    recommendList.value = await Promise.all(detailPromises)
-  } catch (e) { console.error(e) } finally { loading.value = false }
+  )
 }
 
-// 获取热门数据并生成 Banner
 const fetchPopular = async () => {
-  try {
-    const resSights = await axios.get('http://127.0.0.1:8000/api/popular/sights/')
-    popularSights.value = resSights.data
-    const resFoods = await axios.get('http://127.0.0.1:8000/api/popular/foods/')
-    popularFoods.value = resFoods.data
-
-    // 生成动态 Banner (取所有 Top 20 景点和 Top 20 美食)
-    const newBanners = []
-    if (resSights.data.length > 0) {
-      resSights.data.forEach(s => {
-        if (s.main_image) newBanners.push({ image: s.main_image, title: s.sight_name, type: 'sight' })
-      })
-    }
-    if (resFoods.data.length > 0) {
-      resFoods.data.forEach(f => {
-        if (f.main_image) newBanners.push({ image: f.main_image, title: f.shop_name, type: 'food' })
-      })
-    }
-    // 如果没有图片，用默认图兜底
-    if (newBanners.length === 0) {
-      newBanners.push({ image: 'https://dimg04.c-ctrip.com/images/0106e1200084yx6se1E6E.jpg', title: '探索城市之美', type: 'sight' })
-    }
-    banners.value = newBanners
-
-  } catch (e) { console.error(e) }
+  const [sightRes, foodRes] = await Promise.all([
+    axios.get('http://127.0.0.1:8000/api/popular/sights/'),
+    axios.get('http://127.0.0.1:8000/api/popular/foods/')
+  ])
+  popularSights.value = sightRes.data || []
+  popularFoods.value = foodRes.data || []
 }
 
 const goDetail = (id, type) => {
   router.push({ name: 'item-detail', params: { id, type } })
 }
 
-onMounted(() => {
-  nextTick(() => { initCharts() })
-  fetchRecommend()
-  fetchPopular()
+watch([selectedCity, selectedType], () => {
+  fetchMapData()
+})
+
+onMounted(async () => {
+  await Promise.all([
+    fetchDashboard(),
+    fetchPopular(),
+    fetchRecommend()
+  ])
+  await fetchMapData()
+})
+
+onBeforeUnmount(() => {
+  cityChart?.dispose()
+  priceChart?.dispose()
+  cloudChart?.dispose()
+  hotChart?.dispose()
+  clearMap()
 })
 </script>
 
 <style scoped>
 .home-dashboard {
   min-height: 100vh;
-  background-color: #f0f2f5;
+  background: #f3f6fb;
+  padding: 24px;
 }
-.banner-section {
-  position: relative;
-  margin-bottom: -60px;
-  z-index: 1;
+
+.hero-section {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 20px;
+  margin-bottom: 24px;
 }
-.banner-item {
-  height: 100%;
-  background-size: cover;
-  background-position: center;
+
+.hero-copy,
+.hero-stats,
+.section-card,
+.chart-card,
+.rank-card {
+  background: #fff;
+  border-radius: 18px;
+  box-shadow: 0 16px 36px rgba(15, 23, 42, 0.06);
 }
-.banner-mask {
-  height: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  display: flex;
-  align-items: center;
-  justify-content: center;
+
+.hero-copy {
+  padding: 28px;
+  background: linear-gradient(135deg, #0f172a, #1d4ed8);
+  color: #fff;
 }
-.banner-content {
-  text-align: center;
-  color: white;
+
+.eyebrow {
+  display: inline-block;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  margin-bottom: 16px;
 }
-.banner-content h1 {
-  font-size: 48px;
+
+.hero-copy h1 {
+  margin: 0 0 14px;
+  font-size: 38px;
+}
+
+.hero-copy p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  line-height: 1.8;
+  max-width: 700px;
+}
+
+.hero-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  padding: 18px;
+}
+
+.stat-card {
+  background: #f8fafc;
+  border-radius: 16px;
+  padding: 18px;
+}
+
+.stat-card span {
+  display: block;
+  font-size: 13px;
+  color: #64748b;
   margin-bottom: 10px;
-  text-shadow: 0 4px 8px rgba(0,0,0,0.3);
 }
-.banner-content p {
-  font-size: 20px;
-  opacity: 0.9;
+
+.stat-card strong {
+  font-size: 28px;
+  color: #0f172a;
 }
-.content-container {
-  max-width: 1400px;
-  margin: 0 auto;
-  padding: 0 20px 40px;
-  position: relative;
-  z-index: 2;
+
+.section-card {
+  padding: 24px;
+  margin-bottom: 24px;
 }
-.charts-section {
-  margin-bottom: 40px;
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: flex-start;
+  margin-bottom: 16px;
 }
+
+.section-header h2 {
+  margin: 0 0 6px;
+  color: #111827;
+}
+
+.section-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.toolbar-row {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbar-select {
+  width: 160px;
+}
+
+.map-alert {
+  margin-bottom: 16px;
+}
+
+.dashboard-map {
+  width: 100%;
+  height: 480px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f8fafc, #e0e7ff);
+  border: 1px solid #e2e8f0;
+}
+
+.map-debug {
+  margin-top: 10px;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.map-debug.error {
+  color: #dc2626;
+}
+
+.analysis-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 24px;
+}
+
 .chart-card {
-  border-radius: 12px;
   border: none;
-  box-shadow: 0 4px 12px rgba(0,0,0,0.05);
 }
+
+.chart-box {
+  height: 280px;
+}
+
 .card-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-weight: bold;
-  font-size: 16px;
+  font-weight: 700;
+  color: #111827;
 }
-.section-block {
-  margin-bottom: 40px;
+
+.recommend-col {
+  margin-bottom: 18px;
 }
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin-bottom: 20px;
-}
-.section-header h2 {
-  font-size: 28px;
-  color: #303133;
-  margin: 0;
-}
-.subtitle {
-  font-size: 14px;
-  color: #909399;
-  margin-left: 10px;
-}
-.item-card {
-  border-radius: 12px;
+
+.recommend-card {
+  border-radius: 16px;
   border: none;
-  transition: all 0.3s;
   overflow: hidden;
+  cursor: pointer;
 }
-.item-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 12px 24px rgba(0,0,0,0.1);
-}
-.image-wrapper {
-  height: 200px;
+
+.recommend-image {
   position: relative;
-  overflow: hidden;
+  height: 210px;
+  background: #eef2f7;
 }
-.card-image {
+
+.recommend-image :deep(.el-image) {
   width: 100%;
   height: 100%;
-  transition: transform 0.5s;
 }
-.item-card:hover .card-image {
-  transform: scale(1.1);
-}
-.rating-badge {
-  position: absolute;
-  bottom: 10px;
-  right: 10px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #ff9900;
-  padding: 4px 8px;
-  border-radius: 20px;
-  font-weight: bold;
-  font-size: 13px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.1);
-}
+
+.match-badge,
 .type-badge {
   position: absolute;
-  top: 10px;
-  left: 10px;
   padding: 4px 10px;
-  border-radius: 4px;
-  color: white;
+  border-radius: 999px;
   font-size: 12px;
-  font-weight: bold;
+  font-weight: 700;
 }
-.type-badge.sight { background: #67C23A; }
-.type-badge.food { background: #E6A23C; }
-.card-content {
+
+.match-badge {
+  top: 12px;
+  right: 12px;
+  background: rgba(15, 23, 42, 0.76);
+  color: #fef3c7;
+}
+
+.type-badge {
+  left: 12px;
+  top: 12px;
+  color: #fff;
+}
+
+.type-badge.sight {
+  background: #16a34a;
+}
+
+.type-badge.food {
+  background: #d97706;
+}
+
+.recommend-body {
   padding: 16px;
-  background: white;
 }
-.card-title {
-  font-size: 18px;
-  font-weight: bold;
-  color: #303133;
+
+.recommend-title {
+  font-size: 17px;
+  font-weight: 700;
+  color: #111827;
   margin-bottom: 8px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.card-meta {
+
+.recommend-subtitle,
+.recommend-metrics {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #64748b;
+  margin-bottom: 10px;
 }
-.price {
-  color: #F56C6C;
-  font-weight: bold;
-  font-size: 16px;
+
+.recommend-reason {
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.7;
+  min-height: 42px;
 }
-.list-card {
-  border-radius: 12px;
+
+.rank-section {
+  margin-bottom: 24px;
+}
+
+.rank-card {
   border: none;
 }
-.scroll-list {
-  max-height: 500px;
-  overflow-y: auto;
+
+.rank-list,
+.hot-item-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
-.list-item {
+
+.rank-item,
+.hot-item {
   display: flex;
   align-items: center;
+  gap: 12px;
   padding: 12px 0;
-  border-bottom: 1px solid #f0f0f0;
+  border-bottom: 1px solid #eef2f7;
   cursor: pointer;
 }
-.list-item:hover {
-  background: #f5f7fa;
-}
-.rank {
-  width: 24px;
-  height: 24px;
-  line-height: 24px;
-  text-align: center;
-  background: #f0f2f5;
-  border-radius: 4px;
-  margin-right: 12px;
+
+.rank-index {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: #e2e8f0;
+  color: #475569;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   font-size: 12px;
-  color: #909399;
-  font-weight: bold;
+  font-weight: 700;
 }
-.top-3 {
-  background: #ff6b6b;
-  color: white;
+
+.rank-index.top {
+  background: #ef4444;
+  color: #fff;
 }
-.item-content {
+
+.rank-body {
   flex: 1;
   display: flex;
   flex-direction: column;
+  gap: 4px;
   overflow: hidden;
 }
-.item-content .name {
-  font-size: 14px;
-  color: #303133;
+
+.rank-body strong,
+.hot-item strong {
+  color: #111827;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.item-content .meta {
-  font-size: 12px;
-  color: #909399;
-  margin-top: 2px;
+
+.rank-body span,
+.hot-item-meta {
+  color: #64748b;
+  font-size: 13px;
 }
-.score {
-  font-size: 14px;
-  color: #ff9900;
-  font-weight: bold;
-  margin-left: 10px;
+
+.rank-score {
+  color: #f59e0b;
+  font-weight: 700;
 }
-/* 动画 */
-.animate-up {
-  animation: fadeInUp 0.8s ease-out forwards;
-  opacity: 0;
-  transform: translateY(20px);
+
+.hot-item {
+  display: block;
+  padding: 14px 0;
 }
-.delay-1 {
-  animation-delay: 0.2s;
+
+.hot-item-top,
+.hot-item-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
 }
-@keyframes fadeInUp {
-  to {
-    opacity: 1;
-    transform: translateY(0);
+
+@media (max-width: 1200px) {
+  .hero-section,
+  .analysis-grid {
+    grid-template-columns: 1fr;
   }
 }
 </style>

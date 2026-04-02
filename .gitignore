@@ -7,3 +7,4 @@ src/frontend/node_modules/
 dist/
 build/
 .env
+图片/
