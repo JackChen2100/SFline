@@ -1,0 +1,4 @@
+interface:
+  display_name: "PPTX"
+  short_description: "Create, review, and refine PPTX decks"
+  default_prompt: "Use this skill when creating, reviewing, editing, rebuilding, or polishing PowerPoint presentations and slide decks."

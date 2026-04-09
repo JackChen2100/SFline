@@ -1,0 +1,163 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="760" viewBox="0 0 1600 760">
+  <defs>
+    <linearGradient id="tubeFill" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#d8ecfb"/>
+      <stop offset="50%" stop-color="#c9e1f5"/>
+      <stop offset="100%" stop-color="#d8ecfb"/>
+    </linearGradient>
+    <linearGradient id="ringFill" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#c7dff0"/>
+      <stop offset="100%" stop-color="#89afd0"/>
+    </linearGradient>
+    <linearGradient id="cardFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#fdfefe"/>
+      <stop offset="100%" stop-color="#eef5fb"/>
+    </linearGradient>
+    <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="#7fa0bc" flood-opacity="0.22"/>
+    </filter>
+    <marker id="arrow" markerWidth="14" markerHeight="14" refX="10" refY="7" orient="auto">
+      <path d="M0,0 L14,7 L0,14 z" fill="#6c8fb0"/>
+    </marker>
+    <style>
+      .title{font-family: Georgia, 'Times New Roman', serif; font-size: 64px; font-weight: 700; fill:#23254d; letter-spacing:1px;}
+      .subtitle{font-family: 'Microsoft YaHei', 'PingFang SC', sans-serif; font-size: 20px; fill:#5b6b7a;}
+      .stage{font-family: Georgia, 'Times New Roman', serif; font-size: 28px; font-weight: 700; fill:#2d3157; letter-spacing:1px;}
+      .cardText{font-family:'Microsoft YaHei', 'PingFang SC', sans-serif; font-size: 26px; font-weight: 600; fill:#24435d;}
+      .smallText{font-family:'Microsoft YaHei', 'PingFang SC', sans-serif; font-size: 22px; font-weight: 600; fill:#24435d;}
+      .iconStroke{stroke:#2a9fd7; stroke-width:6; fill:none; stroke-linecap:round; stroke-linejoin:round;}
+      .iconFill{fill:#2a9fd7;}
+      .spark{stroke:#313657; stroke-width:4; fill:none; stroke-linecap:round;}
+    </style>
+  </defs>
+
+  <rect width="1600" height="760" fill="#ffffff"/>
+  <text x="800" y="92" text-anchor="middle" class="title">DATA PIPELINE</text>
+  <text x="800" y="126" text-anchor="middle" class="subtitle">游食联动系统数据链路流程图</text>
+
+  <!-- Main tube -->
+  <rect x="80" y="210" width="1440" height="250" rx="118" fill="url(#tubeFill)"/>
+  <rect x="120" y="286" width="1360" height="52" rx="26" fill="#ffffff" opacity="0.96"/>
+  <rect x="120" y="232" width="1360" height="34" rx="17" fill="#eaf4fc" opacity="0.85"/>
+  <rect x="120" y="404" width="1360" height="30" rx="15" fill="#bad3e8" opacity="0.75"/>
+
+  <!-- Entry arrow -->
+  <path d="M105 336 L168 336" stroke="#8aa4bf" stroke-width="18" marker-end="url(#arrow)" stroke-linecap="round"/>
+
+  <!-- Rings -->
+  <g fill="none" stroke="url(#ringFill)" stroke-width="20" opacity="0.95">
+    <ellipse cx="190" cy="335" rx="58" ry="132"/>
+    <ellipse cx="450" cy="335" rx="58" ry="132"/>
+    <ellipse cx="730" cy="335" rx="58" ry="132"/>
+    <ellipse cx="1010" cy="335" rx="58" ry="132"/>
+    <ellipse cx="1290" cy="335" rx="58" ry="132"/>
+    <ellipse cx="1470" cy="335" rx="52" ry="128"/>
+  </g>
+  <g fill="none" stroke="#7aa0c2" stroke-width="4" opacity="0.9">
+    <ellipse cx="190" cy="335" rx="72" ry="145"/>
+    <ellipse cx="450" cy="335" rx="72" ry="145"/>
+    <ellipse cx="730" cy="335" rx="72" ry="145"/>
+    <ellipse cx="1010" cy="335" rx="72" ry="145"/>
+    <ellipse cx="1290" cy="335" rx="72" ry="145"/>
+    <ellipse cx="1470" cy="335" rx="64" ry="141"/>
+  </g>
+
+  <!-- Decorative sparks -->
+  <g class="spark" opacity="0.9">
+    <path d="M285 245 l12 -12"/><path d="M297 245 l-12 -12"/><path d="M314 229 l8 -8"/><path d="M322 229 l-8 -8"/>
+    <path d="M545 245 l12 -12"/><path d="M557 245 l-12 -12"/><path d="M575 230 l8 -8"/><path d="M583 230 l-8 -8"/>
+    <path d="M825 245 l12 -12"/><path d="M837 245 l-12 -12"/><path d="M854 230 l8 -8"/><path d="M862 230 l-8 -8"/>
+    <path d="M1365 245 l12 -12"/><path d="M1377 245 l-12 -12"/><path d="M1395 230 l8 -8"/><path d="M1403 230 l-8 -8"/>
+  </g>
+
+  <!-- Segment 1 icon + cards -->
+  <g filter="url(#softShadow)">
+    <rect x="198" y="250" width="90" height="90" rx="16" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="6"/>
+    <rect x="198" y="360" width="90" height="90" rx="16" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="6"/>
+    <rect x="300" y="305" width="96" height="90" rx="16" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="6"/>
+  </g>
+  <!-- browser icon -->
+  <rect x="218" y="269" width="50" height="38" rx="6" class="iconStroke"/>
+  <circle cx="236" cy="288" r="10" class="iconStroke"/>
+  <path d="M244 296 L258 310" class="iconStroke"/>
+  <!-- bug / crawler icon simplified -->
+  <ellipse cx="243" cy="405" rx="16" ry="18" class="iconStroke"/>
+  <path d="M227 392 L214 382 M259 392 L272 382 M227 418 L214 428 M259 418 L272 428 M243 386 L243 375" class="iconStroke"/>
+  <!-- arrow icon -->
+  <path d="M322 350 L362 350" class="iconStroke"/>
+  <path d="M352 336 L372 350 L352 364" class="iconStroke"/>
+
+  <text x="243" y="487" text-anchor="middle" class="smallText">旅游平台页面</text>
+  <text x="243" y="520" text-anchor="middle" class="smallText">爬虫采集</text>
+
+  <!-- Segment 2 -->
+  <g filter="url(#softShadow)">
+    <circle cx="522" cy="335" r="74" fill="#2da2d8" stroke="#2c5074" stroke-width="4"/>
+    <circle cx="522" cy="335" r="54" fill="#ffffff" stroke="#31506f" stroke-width="3"/>
+  </g>
+  <path d="M490 335 L540 335" class="iconStroke"/>
+  <path d="M530 317 L556 335 L530 353" class="iconStroke"/>
+  <g filter="url(#softShadow)">
+    <rect x="400" y="258" width="118" height="50" rx="14" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="4"/>
+    <rect x="400" y="363" width="118" height="50" rx="14" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="4"/>
+  </g>
+  <text x="459" y="291" text-anchor="middle" class="smallText">ODS 原始层</text>
+  <text x="459" y="396" text-anchor="middle" class="smallText">DWD 明细层</text>
+
+  <!-- Segment 3 -->
+  <g filter="url(#softShadow)">
+    <circle cx="802" cy="335" r="74" fill="#2da2d8" stroke="#2c5074" stroke-width="4"/>
+  </g>
+  <rect x="780" y="303" width="44" height="44" fill="#ffffff" stroke="#32506f" stroke-width="3" transform="rotate(45 802 325)"/>
+  <rect x="752" y="327" width="44" height="44" fill="#ffffff" stroke="#32506f" stroke-width="3" transform="rotate(45 774 349)"/>
+  <rect x="808" y="327" width="44" height="44" fill="#ffffff" stroke="#32506f" stroke-width="3" transform="rotate(45 830 349)"/>
+  <g filter="url(#softShadow)">
+    <rect x="680" y="258" width="126" height="50" rx="14" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="4"/>
+    <rect x="680" y="363" width="126" height="50" rx="14" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="4"/>
+  </g>
+  <text x="743" y="291" text-anchor="middle" class="smallText">ADS 主题层</text>
+  <text x="743" y="396" text-anchor="middle" class="smallText">MySQL 应用库</text>
+
+  <!-- Segment 4 -->
+  <g filter="url(#softShadow)">
+    <rect x="1064" y="280" width="112" height="112" rx="24" fill="#2da2d8" stroke="#2c5074" stroke-width="4"/>
+    <rect x="1096" y="312" width="48" height="48" rx="8" fill="#ffffff" stroke="#2da2d8" stroke-width="6"/>
+  </g>
+  <path d="M1080 262 L1080 280 M1104 254 L1104 280 M1128 250 L1128 280 M1152 254 L1152 280 M1176 262 L1176 280" stroke="#313657" stroke-width="5" stroke-linecap="round"/>
+  <path d="M1080 392 L1080 410 M1104 392 L1104 418 M1128 392 L1128 422 M1152 392 L1152 418 M1176 392 L1176 410" stroke="#313657" stroke-width="5" stroke-linecap="round"/>
+  <path d="M1046 296 L1064 296 M1040 320 L1064 320 M1036 344 L1064 344 M1040 368 L1064 368 M1046 392 L1064 392" stroke="#313657" stroke-width="5" stroke-linecap="round"/>
+  <path d="M1176 296 L1194 296 M1176 320 L1200 320 M1176 344 L1204 344 M1176 368 L1200 368 M1176 392 L1194 392" stroke="#313657" stroke-width="5" stroke-linecap="round"/>
+  <g filter="url(#softShadow)">
+    <rect x="1018" y="422" width="204" height="54" rx="16" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="4"/>
+  </g>
+  <text x="1120" y="458" text-anchor="middle" class="cardText">Django REST API</text>
+
+  <!-- Segment 5 -->
+  <g filter="url(#softShadow)">
+    <rect x="1346" y="264" width="168" height="104" rx="18" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="5"/>
+    <rect x="1360" y="190" width="160" height="54" rx="16" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="4"/>
+    <rect x="1360" y="422" width="160" height="54" rx="16" fill="url(#cardFill)" stroke="#1da3dd" stroke-width="4"/>
+  </g>
+  <circle cx="1440" cy="287" r="6" class="iconFill"/>
+  <circle cx="1468" cy="287" r="6" class="iconFill"/>
+  <circle cx="1496" cy="287" r="6" class="iconFill"/>
+  <path d="M1374 320 L1374 352 L1510 352" class="iconStroke"/>
+  <rect x="1428" y="325" width="16" height="27" fill="#2da2d8" stroke="#31506f" stroke-width="2"/>
+  <rect x="1462" y="314" width="16" height="38" fill="#2da2d8" stroke="#31506f" stroke-width="2"/>
+  <rect x="1496" y="300" width="16" height="52" fill="#2da2d8" stroke="#31506f" stroke-width="2"/>
+  <text x="1440" y="226" text-anchor="middle" class="smallText">Vue 前端页面</text>
+  <text x="1440" y="458" text-anchor="middle" class="smallText">BIZ 业务表</text>
+
+  <!-- Feedback loop -->
+  <path d="M1440 480 C1410 560, 1190 604, 995 586 C885 575, 858 528, 910 508" fill="none" stroke="#4c4f77" stroke-width="5" marker-end="url(#arrow)"/>
+
+  <!-- Stage labels -->
+  <text x="252" y="646" text-anchor="middle" class="stage">COLLECTION</text>
+  <text x="520" y="646" text-anchor="middle" class="stage">INGESTION</text>
+  <text x="790" y="646" text-anchor="middle" class="stage">PREPARATION</text>
+  <text x="1118" y="646" text-anchor="middle" class="stage">SERVICE</text>
+  <text x="1408" y="646" text-anchor="middle" class="stage">PRESENTATION</text>
+</svg>
+
+
+
